@@ -15,10 +15,11 @@ class AudioShareProcess{
 
     // Create the initial .wav file from TTS. This is our input file.
     await TTSProvider().tts.synthesizeToFile(sentences, wavPath, true);
-
+    if(Platform.isAndroid){
     try {
       // 2. Invoke the native method via your channel.
       //    Pass the path of the .wav file you just created.
+
       final String? outputPath = await platform.invokeMethod('exportAudio', {
         'inputPath': wavPath,
       });
@@ -49,6 +50,34 @@ class AudioShareProcess{
     } finally {
       // Always clean up the original .wav file
       await File(wavPath).delete();
+    }
+  } else if(Platform.isIOS){
+      try {
+        // 1. Invoke the native method, passing the 'text' directly.
+        final String? outputPath = await platform.invokeMethod('exportAudio', {
+          'text': sentences, // Pass the text to be synthesized
+        });
+
+        if (outputPath != null && outputPath.isNotEmpty) {
+          // --- SUCCESS ---
+          print('Native TTS synthesis successful. Output at: $outputPath');
+
+          final File convertedFile = File(outputPath);
+          final Uint8List audioData = await convertedFile.readAsBytes();
+
+          // Share the final audio data
+          ShareActions().shareAudio(audioData, sentences);
+
+          // Clean up the file created by the native code
+          await convertedFile.delete();
+
+        } else {
+          print('Error: Native export returned a null or empty path.');
+        }
+
+      } on PlatformException catch (e) {
+        print('Error calling platform channel: ${e.message}');
+      }
     }
   }
 

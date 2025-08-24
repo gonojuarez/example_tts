@@ -1,4 +1,5 @@
 import 'dart:developer';
+import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_tts/flutter_tts.dart';
@@ -35,6 +36,17 @@ class TTSProvider {
   Future<void> initializeTts() async {
     try {
       if(!kIsWeb){
+        if(Platform.isIOS){
+          _flutterTts.setSharedInstance(true);
+          await _flutterTts.setIosAudioCategory(IosTextToSpeechAudioCategory.ambient,
+              [
+                IosTextToSpeechAudioCategoryOptions.allowBluetooth,
+                IosTextToSpeechAudioCategoryOptions.allowBluetoothA2DP,
+                IosTextToSpeechAudioCategoryOptions.mixWithOthers
+              ],
+              IosTextToSpeechAudioMode.voicePrompt
+          );
+        }
         await _flutterTts.awaitSynthCompletion(true);
       }
       _flutterTts.setVolume(_getVolume(_volume));
